@@ -165,7 +165,19 @@ table.pts { width: 100%; border-collapse: collapse; table-layout: fixed; font-va
 .view-title { position: absolute; top: 8px; left: 14px; right: 10px; font: 500 11px var(--font-data); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .view-title b { color: var(--ink); font-weight: 600; }
 #viewMain .view-title { right: auto; }
-.view-tools { position: absolute; top: 6px; right: 8px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 75%; }
+.view-tools { position: absolute; top: 6px; right: 78px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: calc(100% - 190px); }
+.expand { position: absolute; top: 6px; right: 8px; }
+#viewFront .view-title, #viewSide .view-title { right: 84px; }
+/* one view over the whole window, with the sliders under it */
+.views.expanded { position: fixed; inset: 0; z-index: 40; margin: 0; border: 0; border-radius: 0; background: var(--sheet);
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "one" "transport"; height: auto; max-height: none; }
+.views.expanded .view { display: none; }
+.views.expanded .view.big { display: block; grid-area: one !important; border: 0 !important; min-height: 0; }
+.views.expanded .view-tools { display: flex; }
+body.has-expanded { overflow: hidden; }
+#uprightTable td:first-child { width: 42%; }
+.camber-mode { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 2px 0 4px; }
+.camber-mode .note { flex: 1 0 100%; margin: 0; }
 .hint { position: absolute; left: 80px; right: 110px; bottom: 8px; margin: 0; font-size: 12px; color: var(--muted); pointer-events: none; }
 .hint b { color: var(--ink); font-weight: 600; }
 svg.triad { position: absolute; left: 4px; bottom: 4px; width: 70px; height: 70px; pointer-events: none; overflow: visible; }
@@ -325,6 +337,7 @@ textarea.csv { width: 100%; margin-top: 8px; padding: 6px; border: 1px solid var
       <button type="button" data-unit="in">inch</button>
     </div>
     <div class="grow"></div>
+    <button class="btn" id="resetBtn" type="button" title="Put every value of this variant back to a sensible basic setup for this suspension type and axle. Undo brings your values back.">Reset all values</button>
     <button class="btn" id="undoBtn" type="button" title="Undo (Ctrl+Z)">Undo</button>
     <button class="btn" id="redoBtn" type="button" title="Redo (Ctrl+Y)">Redo</button>
     <span class="chip" id="solverChip"><span class="ico">…</span><span class="txt">Solving</span></span>
@@ -382,30 +395,30 @@ textarea.csv { width: 100%; margin-top: 8px; padding: 6px; border: 1px solid var
       </div>
       <p class="solve-status" id="designStatus" role="status"></p>
       <textarea id="designText" class="csv" readonly hidden rows="6" aria-label="Design or share link to copy"></textarea>
-      <div class="solve-bar"><button class="btn" id="resetBtn" type="button">Load example geometry</button></div>
     </section>
   </aside>
 
   <section class="card views" aria-label="3D views">
     <div class="view" id="viewMain">
-      <div class="view-title"><b>Isometric</b></div>
+      <div class="view-title"><b id="mainTitle">Isometric</b></div>
       <div class="view-tools">
         <div class="seg small" id="viewSeg" role="group" aria-label="Camera">
           <button type="button" data-view="iso">Iso</button><button type="button" data-view="front">Front</button><button type="button" data-view="side">Side</button><button type="button" data-view="top">Top</button>
         </div>
         <div class="seg small" id="lookSeg" role="group" aria-label="Drawing style">
-          <button type="button" data-look="diagram" title="Lines and points, one colour per part">Diagram</button><button type="button" data-look="real" title="The parts as they look on a car (double wishbone and MacPherson so far)">Realistic</button>
+          <button type="button" data-look="diagram" title="Lines and points, one colour per part">Diagram</button><button type="button" data-look="real" title="The parts as they look on a car">Realistic</button>
         </div>
         <button class="btn small" id="wheelBtn" type="button" aria-pressed="false" title="Solid tyre and rim instead of see-through" hidden>Solid wheel</button>
         <button class="btn small" id="labelsBtn" type="button" aria-pressed="true">Part labels</button>
         <button class="btn small" id="constructBtn" type="button" aria-pressed="false">Constructions</button>
+        <button class="btn small" id="ackBtn" type="button" aria-pressed="false" title="Seen from above: the lines through the front wheels' axles, and where they meet the rear axle line" hidden>Ackermann</button>
       </div>
+      <button class="btn small expand" type="button" data-expand="main"></button>
       <p class="hint" id="hint"></p>
-      <div class="toast" id="toast" role="status" hidden></div>
       <div class="load-error" id="loadError" hidden>The 3D library could not load. Check the internet connection and reload the page.</div>
     </div>
-    <div class="view" id="viewFront"><div class="view-title"><b>Front view</b> · <span id="frontTitle"></span></div></div>
-    <div class="view" id="viewSide"><div class="view-title"><b>Side view</b> · <span id="sideTitle"></span></div></div>
+    <div class="view" id="viewFront"><div class="view-title"><b>Front view</b> · <span id="frontTitle"></span></div><button class="btn small expand" type="button" data-expand="front"></button></div>
+    <div class="view" id="viewSide"><div class="view-title"><b>Side view</b> · <span id="sideTitle"></span></div><button class="btn small expand" type="button" data-expand="side"></button></div>
     <div class="transport">
       <button class="btn" id="playBtn" type="button">Play</button>
       <div class="slider"><label for="travelIn">Wheel travel</label><input type="range" id="travelIn" min="-80" max="90" step="2.5" value="0"><output id="travelOut" for="travelIn">0 mm</output></div>
@@ -467,7 +480,7 @@ textarea.csv { width: 100%; margin-top: 8px; padding: 6px; border: 1px solid var
     </section>
     <section class="block"><h2>At ride height</h2><table class="ro" id="roTable"></table></section>
     <section class="block"><h2>Ride and roll stiffness</h2><table class="ro" id="springTable"></table><p class="note" id="springNote" style="margin:8px 0 0"></p></section>
-    <section class="block"><h2>Upright, relative to wheel centre</h2><table class="ro" id="uprightTable"></table></section>
+    <section class="block"><h2 id="uprightTitle" title="Measured from the wheel centre along the hub">Upright: build dimensions</h2><table class="ro" id="uprightTable"></table><p class="note" id="uprightNote" style="margin:8px 0 0"></p></section>
     <section class="block">
       <h2>Room inside the wheel</h2>
       <p class="note" id="packNote"></p>
@@ -487,13 +500,17 @@ textarea.csv { width: 100%; margin-top: 8px; padding: 6px; border: 1px solid var
         <li>Save design, Open design and Copy share link are at the bottom of the inputs. A share link carries the whole design, so whoever opens it sees exactly what you see.</li>
         <li>Front view: instant centre (IC) and roll centre (RC). Side view: dotted lines run through the inner pivots of each arm (textbook 2D method) to <b>SVIC 2D</b>; the ring marks the exact <b>SVIC</b> from the real 3D path of the contact patch, which the anti values use. They agree only when the ball joints lie on the pivot lines and the upright does not also turn in front view.</li>
         <li>Red dash-dot line = steering axis. On a MacPherson strut it runs from the top mount to the lower ball joint. On a multilink it is virtual: it runs through the crossing points of the two lower link lines and of the two upper link lines.</li>
-        <li>Suspension types: double wishbone and MacPherson on either axle; multilink (five links), strut with two lateral links and a trailing rod, and trailing arm on the rear axle. A trailing arm with its pivot axis square to the car is a pure trailing arm; sweep the axis in plan view (move one pivot forward) and it becomes a semi-trailing arm. These two have no steering axis, so caster, KPI, scrub and trail are not shown.</li>
+        <li>Suspension types: double wishbone, MacPherson and multilink (five links) on either axle; strut with two lateral links and a trailing rod, and trailing arm, on the rear axle. A trailing arm with its pivot axis square to the car is a pure trailing arm; sweep the axis in plan view (move one pivot forward) and it becomes a semi-trailing arm. These two have no steering axis, so caster, KPI, scrub and trail are not shown.</li>
+        <li>Upright: build dimensions are measured from the hub, so they can be drawn straight in CAD. The built-in angle is KPI + camber. Under Static camber you choose what a change means: <b>New upright</b> (the hub sits at a new angle, KPI stays) or <b>Adjust on the car</b> (same upright, the upper joint or the top mount moves, KPI changes).</li>
+        <li><b>Ackermann</b> (above the isometric view, front axle) shows the car from above with the lines through the front wheels’ axles. At 100 % both meet on the rear axle line. Move the Rack slider to turn.</li>
+        <li><b>Expand</b> in the corner of each view shows it over the whole window; Esc or Close goes back. <b>Reset all values</b> at the top puts every value of the variant back to a basic setup, and Undo brings yours back.</li>
         <li>ISO 8855 axes. Negative camber = top of the wheel leans in. Toe-in is positive.</li>
       </ul>
     </section>
   </aside>
 </div>
 
+<div class="toast" id="toast" role="status" hidden></div>
 <div class="overlay" id="testsPanel" hidden>
   <div class="card dialog" role="dialog" aria-modal="true" aria-labelledby="testsTitle">
     <div class="dialog-h"><h2 id="testsTitle">Engine checks</h2><button class="btn" id="testsClose" type="button">Close</button></div>
@@ -1332,6 +1349,95 @@ window.SuspensionEngine = (function () {
     };
   }
 
+  // ---------- the upright as a part ----------
+  /** Wheel axes of the LEFT wheel: spin (outboard), fwd (level, forward) and up (in the wheel plane). */
+  function wheelFrame(camber, toe) {
+    const spin = spinAxisFromAngles(camber, toe), fwd = unit(cross(spin, [0, 0, 1]));
+    return { spin, fwd, up: cross(fwd, spin) };
+  }
+  /**
+   * The upright measured from its own hub, as you would draw it in CAD: origin at the wheel centre,
+   * inboard along the spindle, up in the plane of the brake disc, forward square to both. These
+   * numbers belong to the part: adjusting camber or toe on the car does not change them.
+   *
+   * steering / strut: the line through the ball joints (or the strut) as it sits in the upright.
+   *  - included: its lean from the wheel plane in front view, + when the top leans inboard. For the
+   *    steering axis this is KPI + camber (camber with its sign): 7° KPI and −1° camber need 6°
+   *    built into the upright.
+   *  - toSpindle: angle between that line (pointing up) and the spindle (pointing outboard). This is
+   *    the angle to weld a stub axle at when the upright is a tube between the ball joints.
+   *  - height: how far up the line from its lower point the spindle passes; gap: how far the
+   *    spindle passes from the line (+ in front of it).
+   */
+  function uprightBuild(model) {
+    const P = model.points[model.type], W = P.wheelCentre, F = wheelFrame(model.wheel.camber, model.wheel.toe);
+    const local = (q) => { const d = sub(q, W); return { inboard: -dot(d, F.spin), up: dot(d, F.up), forward: dot(d, F.fwd) }; };
+    const line = (lo, up) => {
+      const a = unit(sub(up, lo)), n = cross(a, F.spin), nn = dot(n, n), w = sub(W, lo);
+      return {
+        included: Math.atan2(-dot(a, F.spin), dot(a, F.up)) * DEG,
+        toSpindle: Math.acos(clamp(dot(a, F.spin), -1, 1)) * DEG,
+        height: nn > 1e-9 ? dot(cross(w, F.spin), n) / nn : NaN,
+        gap: nn > 1e-9 ? dot(w, n) / Math.sqrt(nn) * (dot(n, F.fwd) >= 0 ? 1 : -1) : NaN,
+      };
+    };
+    const joints = POINTS[model.type].filter((d) => (d.body === 'upright' && d.id !== 'wheelCentre') || d.part === 'trailingArm').map((d) => Object.assign({ id: d.id }, local(P[d.id])));
+    const ax = buildMechanism(model).steeringAxis(identityPose());
+    return {
+      joints, hubFace: model.wheel.offset,
+      axis: ax ? { lower: local(ax[0]), upper: local(ax[1]) } : null,
+      steering: ax ? line(ax[0], ax[1]) : null,
+      strut: TYPES[model.type].strut ? line(P.strutLower, P.strutTopMount) : null,
+    };
+  }
+  /**
+   * Set static camber the way it is done on the car: the upright stays the part it is and leans
+   * over by the change, so KPI changes the other way and KPI + camber stays the same.
+   *  - double wishbone / multilink: the upper outer joint(s) move, i.e. the upper arm or links get
+   *    longer or shorter (shims, rod ends);
+   *  - struts: the top mount slides level in the tower (camber plate).
+   * The lower arm (or links) keeps its length, the ride height is the same afterwards (the contact
+   * patch stays on the ground, so the lower joint swings a little on its arm) and the tie rod (strut
+   * with links: the rearward link) is set so the static toe is unchanged. Returns null when this is
+   * not possible: a trailing arm has nothing to adjust.
+   */
+  function adjustCamber(model, camber) {
+    const type = model.type, P = model.points[type], c0 = P.wheelCentre, R0 = model.wheel.radius;
+    if (type === 'trailingArm') return null;
+    const A = wheelFrame(model.wheel.camber, model.wheel.toe), R = rotationMatrix(mul(A.fwd, (model.wheel.camber - camber) * RAD));
+    const keep = type === 'multilink' ? [['lowerForwardLinkInner', 'lowerForwardLinkOuter'], ['lowerRearwardLinkInner', 'lowerRearwardLinkOuter']]
+      : type === 'strutLinks' ? [['forwardLinkInner', 'forwardLinkOuter'], ['trailingRodForward', 'trailingRodRearward']]
+      : [['lowerArmInnerForward', 'lowerArmOuter'], ['lowerArmInnerRearward', 'lowerArmOuter']];
+    const links = keep.map(([a, b]) => [P[a], P[b], dist(P[a], P[b])]);
+    const patch = (c) => R0 * Math.cos(c * RAD);                       // wheel centre height above the contact patch
+    const at = (t, q) => applyPose({ R, t }, c0, q);
+    const f = (t) => [...links.map(([a, b, l]) => dist(at(t, b), a) - l), t[2] - patch(camber) + patch(model.wheel.camber)];
+    // start with the first lower joint where it was, then Newton for the three translations
+    let t = sub(links[0][1], at([0, 0, 0], links[0][1])), r = f(t);
+    for (let it = 0; it < 40 && maxAbs(r) > 1e-10; it++) {
+      const J = [[], [], []], h = 1e-5;
+      for (let k = 0; k < 3; k++) { const a = t.slice(), b = t.slice(); a[k] += h; b[k] -= h; const fa = f(a), fb = f(b); for (let i = 0; i < 3; i++) J[i][k] = (fa[i] - fb[i]) / (2 * h); }
+      const d = solveLinear(J, r.map((v) => -v));
+      if (!d || !d.every(Number.isFinite)) return null;
+      t = add(t, d); r = f(t);
+    }
+    if (!(maxAbs(r) < 1e-6)) return null;
+    const Q = {};
+    for (const def of POINTS[type]) Q[def.id] = def.body === 'upright' ? at(t, P[def.id]) : P[def.id].slice();
+    if (type === 'doubleWishbone') {
+      const th = armAngle(P.lowerArmInnerForward, P.lowerArmInnerRearward, P.lowerArmOuter, Q.lowerArmOuter);
+      Q.damperLower = rotateAboutAxis(P.damperLower, P.lowerArmInnerRearward, sub(P.lowerArmInnerForward, P.lowerArmInnerRearward), th);
+    }
+    if (TYPES[type].strut) {
+      const d = matVec(R, sub(P.strutTopMount, P.strutLower));
+      if (!(d[2] > 1)) return null;
+      Q.strutTopMount = add(Q.strutLower, mul(d, (P.strutTopMount[2] - Q.strutLower[2]) / d[2]));
+    }
+    const out = withPoints(model, Q);
+    out.wheel = Object.assign({}, model.wheel, { camber });
+    return out;
+  }
+
   // ---------- packaging: room inside the wheel ----------
   // Sizes used for parts that are drawn as points or lines (mm).
   const PACK_RADIUS = { joint: 15, arm: 10, tieRod: 8, strut: 25 };
@@ -1829,6 +1935,46 @@ window.SuspensionEngine = (function () {
       near('Horizontal parallel arms: roll centre on the ground', z.rc, 0, 1e-3, ' mm');
       near('Vertical damper at half the arm radius: motion ratio 0.5', z.mr, 0.5, 1e-4, '');
     });
+    safe('Upright as a part', () => {
+      // Axis leans 100 mm in over 300 mm (KPI atan 1/3 = 18.435°), no caster.
+      const m = testModel('doubleWishbone', Object.assign({}, par.points.doubleWishbone, { upperArmOuter: [0, 600, 450] }));
+      const k = Math.atan(1 / 3) * DEG;
+      near('Upright: built-in angle = KPI at zero camber', uprightBuild(m).steering.included, k, 1e-9, '°');
+      m.wheel.camber = -10;
+      near('Upright: built-in angle = KPI + camber (18.435° − 10°)', uprightBuild(m).steering.included, k - 10, 1e-9, '°');
+      near('Upright: spindle to steering axis = 90° + built-in angle', uprightBuild(m).steering.toSpindle, 90 + k - 10, 1e-9, '°');
+      // Spindle leaning 3-4-5: outboard (0, 0.8, 0.6), up (0, −0.6, 0.8). Lower joint is 50 mm in and 150 mm down from the wheel centre.
+      m.wheel.camber = -Math.asin(0.6) * DEG;
+      const lo = uprightBuild(m).joints.find((j) => j.id === 'lowerArmOuter');
+      near('Upright measured from a leaning hub: 50·0.8 + 150·0.6 = 130 mm inboard', lo.inboard, 130, 1e-9, ' mm');
+      near('Upright measured from a leaning hub: 50·0.6 − 150·0.8 = 90 mm below', lo.up, -90, 1e-9, ' mm');
+      // Vertical axis 50 mm inboard, spindle level at half height and 20 mm in front of it.
+      const v = testModel('doubleWishbone', Object.assign({}, par.points.doubleWishbone, { wheelCentre: [20, 750, 300] }));
+      near('Level spindle passes a vertical axis 150 mm above the lower joint', uprightBuild(v).steering.height, 150, 1e-9, ' mm');
+      near('Spindle 20 mm ahead of the axis: gap +20 mm', uprightBuild(v).steering.gap, 20, 1e-9, ' mm');
+    });
+    safe('Camber adjusted on the car', () => {
+      // Lean the upright 3-4-5 (camber −36.87°). Upper joint from the lower one: (0, 0, 300) → (0, −180, 240).
+      // Wheel centre from it: (0, 50, 150) → (0, −50, 150), so the 300 mm tyre (240 mm above its contact
+      // patch) puts the lower joint at z = 90: 60 mm down on its 400 mm arm, at y = 300 + √(400² − 60²).
+      const c = -Math.asin(0.6) * DEG, y = 300 + Math.sqrt(400 * 400 - 60 * 60);
+      const q = adjustCamber(par, c), Q = q.points.doubleWishbone;
+      near('Camber on the car: lower joint swings on its arm, height 90 mm', Q.lowerArmOuter[2], 90, 1e-6, ' mm');
+      near('Camber on the car: upper joint moves in to y = 300 + √(400² − 60²) − 180', Q.upperArmOuter[1], y - 180, 1e-6, ' mm');
+      near('Camber on the car: upper joint height 90 + 240 mm', Q.upperArmOuter[2], 330, 1e-6, ' mm');
+      near('Camber on the car: KPI rises as much as camber falls', kpiDeg(Q.lowerArmOuter, Q.upperArmOuter), -c, 1e-6, '°');
+      const a = uprightBuild(par), b = uprightBuild(q);
+      near('Camber on the car: the upright itself is unchanged (largest change)', Math.max(...a.joints.map((j, i) => Math.max(Math.abs(j.inboard - b.joints[i].inboard), Math.abs(j.up - b.joints[i].up), Math.abs(j.forward - b.joints[i].forward)))), 0, 1e-6, ' mm');
+      // Strut: lower joint at z = 50 (wheel centre 190 mm above it), strut leaning 3 in 4, top mount still at z = 650.
+      const T = adjustCamber(mac, c).points.macpherson;
+      near('Camber plate: top mount stays at its height', T.strutTopMount[2], 650, 1e-6, ' mm');
+      near('Camber plate: top mount slides in to y = 300 + √(400² + 50² − 100²) − 450', T.strutTopMount[1], 300 + Math.sqrt(400 * 400 + 50 * 50 - 100 * 100) - 450, 1e-6, ' mm');
+      for (const type of ['multilink', 'strutLinks']) {
+        const m = exampleModel(); m.type = type; m.axle = 'rear';
+        const back = adjustCamber(adjustCamber(m, -3), m.wheel.camber).points[type];
+        near('Camber on the car, ' + TYPES[type].label.toLowerCase() + ': −3° and back gives the same points', Math.max(...Object.keys(back).map((id) => dist(back[id], m.points[type][id]))), 0, 1e-6, ' mm');
+      }
+    });
     safe('Converging arms', () => {
       const up = at(conv, 0.25), dn = at(conv, -0.25);
       near('Double wishbone camber gain = −1/FVSA, FVSA 1850 mm (°/mm)', (up.camber - dn.camber) / 0.5, -DEG / 1850, 1e-5, ' °/mm');
@@ -2046,7 +2192,7 @@ window.SuspensionEngine = (function () {
   return {
     POINTS, TYPES, PART_NAMES, virtualJoint, trailingArmLayout, pointName, exampleModel, examplePoints, buildMechanism, solve, solveFrom, analyse, sweepTravel, sweepSteer, evaluate,
     rollAt, sweepRoll,
-    TARGETS, designMetrics, targetMet, travelFeasible, createTargetSolver, steeringLayout, flipSteering,
+    TARGETS, designMetrics, targetMet, travelFeasible, createTargetSolver, steeringLayout, flipSteering, kingpinAtTieRod, uprightBuild, adjustCamber,
     PACK_RADIUS, DEFAULT_CLEARANCE, wheelEnvelope, wheelClearance, packagingCheck, packagingAt, hardpointRows, hardpointsCsv, hardpointsFromCsv,
     springMetrics, barTorsionRate, defaultSprings, carRoll, mirrorSample, spinAxisFromAngles, camberDeg, toeDeg, casterDeg, kpiDeg, ackermannPercent, idealOuterDeg,
     rotateAboutAxis, runSelfTests, vec: { add, sub, mul, dot, cross, len, dist, unit, lerp, mirror, footOnLine },
@@ -2693,10 +2839,49 @@ function buildParams() {
         if (!Number.isFinite(v)) { syncParams(); return; }
         const nv = clamp(v / sc, lo, hi);
         if (path === 'wheel.radius') { changeTyreRadius(nv); return; }
+        if (path === 'wheel.camber' && camberMode === 'car' && state.model.type !== 'trailingArm') { changeCamberOnCar(nv); return; }
         commit(() => setPath(state.model, path, nv));
       });
+      if (path === 'wheel.camber') box.append(camberModeRow());
     }
   }
+}
+// What a change of static camber means: a new upright (the hub is turned in it), or the same upright leaned over on the car.
+const CAMBER_KEY = 'suspension-kinematics-prototype/camber-mode';
+let camberMode = 'new';
+try { camberMode = localStorage.getItem(CAMBER_KEY) === 'car' ? 'car' : 'new'; } catch (e) { /* storage unavailable */ }
+function camberModeRow() {
+  const row = document.createElement('div'); row.className = 'camber-mode';
+  row.innerHTML = '<span>When camber changes</span><div class="seg small" role="group" aria-label="What a camber change means" id="camberSeg">'
+    + '<button type="button" data-camber="new">New upright</button><button type="button" data-camber="car">Adjust on the car</button></div><p class="note" id="camberNote"></p>';
+  for (const b of row.querySelectorAll('button')) b.addEventListener('click', () => {
+    camberMode = b.dataset.camber;
+    try { localStorage.setItem(CAMBER_KEY, camberMode); } catch (e) { /* not saved: fine */ }
+    syncCamberMode();
+  });
+  return row;
+}
+function syncCamberMode() {
+  const t = state.model.type, arm = t === 'trailingArm', mode = arm ? 'new' : camberMode;
+  for (const b of document.querySelectorAll('#camberSeg button')) { b.setAttribute('aria-pressed', String(b.dataset.camber === mode)); b.disabled = arm && b.dataset.camber === 'car'; }
+  const what = { doubleWishbone: 'the upper ball joint moves (longer or shorter upper arm)', multilink: 'the upper links get longer or shorter', macpherson: 'the top mount slides in the tower (camber plate)', strutLinks: 'the top mount slides in the tower (camber plate)' }[t];
+  $('#camberNote').textContent = arm ? 'A trailing arm has no camber adjustment: the camber is built into the arm.'
+    : mode === 'new' ? 'The joints stay where they are and the hub sits at a new angle in the upright. KPI stays, the built-in angle changes.'
+    : 'The upright stays the same part: ' + what + ({ strutLinks: '.', multilink: '. KPI changes too.' }[t] || '. KPI changes, the built-in angle stays.');
+}
+/** Same upright, new camber: see adjustCamber in the engine. The design before becomes the baseline. */
+function changeCamberOnCar(c) {
+  const m = state.model, t = m.type, was = m.wheel.camber;
+  if (Math.abs(c - was) < 1e-9) { syncParams(); return; }
+  const q = E.adjustCamber(m, c);
+  if (!q) { syncParams(); toast('That camber cannot be reached with this upright: the joints do not come together. Use New upright instead.'); return; }
+  const A = m.points[t], B = q.points[t], id = { doubleWishbone: 'upperArmOuter', multilink: 'upperForwardLinkOuter' }[t] || 'strutTopMount';
+  const dy = A[id][1] - B[id][1], kpi = (x) => { const s = E.uprightBuild(x).steering; return s ? s.included - x.wheel.camber : NaN; };
+  const k0 = kpi(m), k1 = kpi(q), what = { doubleWishbone: 'the upper ball joint', multilink: 'the upper outer joints' }[t] || 'the top mount';
+  setBaseline();
+  commit(() => { m.points[t] = B; m.wheel.camber = c; });
+  toast('Same upright, camber ' + num(was, 2) + '° → ' + num(c, 2) + '°: ' + what + ' moved ' + fmtL(Math.abs(dy), 1) + (dy > 0 ? ' inboard' : ' outboard')
+    + (Number.isFinite(k0) ? ', KPI ' + num(k0, 1) + '° → ' + num(k1, 1) + '°' + (Math.abs(k1 + c - k0 - was) < 0.05 ? ' (KPI + camber is still ' + num(k1 + c, 1) + '°)' : '') : '') + '. The previous design is the baseline.');
 }
 /**
  * Hardpoint Z is height above the ground at ride height. A taller tyre lifts the whole car by
@@ -2963,11 +3148,20 @@ for (const b of document.querySelectorAll('#unitSeg button')) b.addEventListener
 $('#unitWord').textContent = inches ? 'Inches' : 'Millimetres';
 $('#undoBtn').addEventListener('click', undo);
 $('#redoBtn').addEventListener('click', redo);
-$('#resetBtn').addEventListener('click', () => {
-  const keep = { type: state.model.type, axle: state.model.axle, targets: state.model.targets, locks: state.model.locks };
-  commit(() => { state.model = normalizeModel(Object.assign(E.exampleModel(), keep)); state.selected = null; });
-  buildPointTable(); refresh();
-});
+/** Every value of the active variant back to the basic setup for its type and axle (other variants stay). */
+function resetAllValues() {
+  const { type, axle } = state.model;
+  stopPlay();
+  commit(() => {
+    const m = Object.assign(E.exampleModel(), { type, axle });
+    for (const t of Object.keys(E.POINTS)) m.points[t] = E.examplePoints(t, typeAllowed(t, axle) ? axle : E.TYPES[t].axles[0]);
+    normalizeModel(m);
+    state.model = m; state.selected = null; state.travel = 0; state.rack = 0; state.roll = 0;
+  });
+  buildPointTable(); setBaseline(); refreshUI();
+  toast('Variant ' + activeVariant().name + ' is back to the basic setup: hardpoints, wheel, vehicle, springs, travel, locks and design targets. Undo brings your values back.');
+}
+$('#resetBtn').addEventListener('click', resetAllValues);
 $('#setBaseBtn').addEventListener('click', () => { setBaseline(); refreshUI(); });
 $('#revertBtn').addEventListener('click', () => {
   if (!state.baseline) return;
@@ -2987,12 +3181,18 @@ for (const b of document.querySelectorAll('#lookSeg button')) b.addEventListener
 $('#wheelBtn').addEventListener('click', () => { solidWheel = !solidWheel; applyWheelLook(); syncControls(); updateScene(); requestRender(); });
 $('#constructBtn').addEventListener('click', () => { state.constructions = !state.constructions; syncControls(); applyLayers(); requestRender(); });
 for (const b of document.querySelectorAll('#viewSeg button')) b.addEventListener('click', () => { frameMain(b.dataset.view); requestRender(); });
+$('#ackBtn').addEventListener('click', () => {
+  ackOn = !ackOn; syncControls(); updateScene();
+  if (ackOn) { ackBack = mainKind; frameMain('top'); } else if (mainKind === 'top') frameMain(ackBack || 'iso');
+  requestRender();
+});
+for (const b of document.querySelectorAll('[data-expand]')) b.addEventListener('click', () => expandView(expanded === b.dataset.expand ? null : b.dataset.expand));
 $('#testsChip').addEventListener('click', () => { $('#testsPanel').hidden = false; $('#testsClose').focus(); });
 $('#testsClose').addEventListener('click', () => { $('#testsPanel').hidden = true; });
 $('#testsPanel').addEventListener('click', (e) => { if (e.target.id === 'testsPanel') $('#testsPanel').hidden = true; });
 document.addEventListener('keydown', (e) => {
   const inField = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT');
-  if (e.key === 'Escape') { if (!$('#testsPanel').hidden) { $('#testsPanel').hidden = true; return; } if (!inField) select(null); }
+  if (e.key === 'Escape') { if (!$('#testsPanel').hidden) { $('#testsPanel').hidden = true; return; } if (!inField) { if (state.selected) select(null); else if (expanded) expandView(null); } }
   if (inField) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
@@ -3042,10 +3242,12 @@ function syncControls() {
   $('#wheelBtn').hidden = !realActive();
   $('#wheelBtn').setAttribute('aria-pressed', String(solidWheel));
   $('#constructBtn').setAttribute('aria-pressed', String(state.constructions));
+  $('#ackBtn').hidden = m.axle !== 'front';
+  $('#ackBtn').setAttribute('aria-pressed', String(ackOn));
   $('#steerBlock').hidden = m.axle !== 'front';
   $('#xAxisName').textContent = MODES[state.mode].axisName();
   for (const b of document.querySelectorAll('#unitSeg button')) b.setAttribute('aria-pressed', String((b.dataset.unit === 'in') === inches));
-  syncPointInputs(); syncParams(); syncTransport(); updateHint();
+  syncPointInputs(); syncParams(); syncCamberMode(); syncTransport(); updateHint();
 }
 function updateHint() {
   const h = $('#hint'); h.textContent = '';
@@ -3056,11 +3258,13 @@ function updateHint() {
     h.append(b, document.createTextNode(atRide ? ' · drag an arrow (1 mm steps) or type in the table · Esc to deselect' : ' · return to ride height to drag it'));
   } else if (state.proposal) {
     h.textContent = 'Amber = Solve proposal · Apply or Discard it under Design targets';
-  } else if (look === 'real' && !realActive()) {
-    h.textContent = 'The realistic view is ready for double wishbone and MacPherson so far, so this type is shown as a diagram';
+  } else if (ackActive()) {
+    const a = ackNow();
+    h.textContent = !a ? 'Ackermann lines need a steering axis'
+      : a.turning ? 'Solid = line through each front wheel’s axle · dashed = the outer one at 100 % (both meet on the rear axle line)'
+      : 'Steering-arm lines: 100 % at small angles when they meet at the middle of the rear axle · move Rack to turn';
   } else if (realActive()) {
-    h.textContent = (state.model.type === 'macpherson' ? 'Realistic view: pressed lower arm on rubber bushings, strut clamped in the knuckle'
-      : 'Realistic view: lower arm on rubber bushings, upper arm on rod ends with a ball joint at the upright') + ' · the points show through, click one to edit it';
+    h.textContent = 'Realistic view: ' + REAL_HINT[state.model.type] + ' · the points show through, click one to edit it';
   } else {
     h.textContent = 'Click a point to edit it · drag to orbit · right-drag to pan · scroll to zoom';
   }
@@ -3607,31 +3811,48 @@ function renderMoved() {
     li.append(a, b); ul.append(li);
   }
 }
+/** The upright as a part, measured from its hub (so the numbers go straight into CAD). */
 function renderUpright() {
-  const tbl = $('#uprightTable'); tbl.textContent = '';
-  const s = sweepT && sweepT.zero; if (!s) return;
-  const W = s.wc, P = s.points, dw = state.model.type === 'doubleWishbone', rear = state.model.axle === 'rear';
+  const tbl = $('#uprightTable'), note = $('#uprightNote'); tbl.textContent = ''; note.textContent = '';
+  const m = state.model, type = m.type, P = m.points[type], rear = m.axle === 'rear';
+  let b; try { b = E.uprightBuild(m); } catch (e) { return; }
+  $('#uprightTitle').textContent = (type === 'trailingArm' ? 'Trailing arm' : 'Upright') + ': build dimensions from the hub';
   const thead = document.createElement('thead');
-  thead.innerHTML = '<tr><th>Point (mm)</th><th>Inboard</th><th>Up</th><th>Forward</th></tr>';
-  const tb = document.createElement('tbody');
-  const row = (label, p) => { const tr = document.createElement('tr'); [label, num(W[1] - p[1], 1), num(p[2] - W[2], 1), num(p[0] - W[0], 1)].forEach((t, i) => { const td = document.createElement('td'); td.textContent = t; if (i === 0) td.title = 'Relative to the wheel centre'; tr.append(td); }); tb.append(tr); };
-  const line = (label, value) => { const tr = document.createElement('tr'); const a = document.createElement('td'); a.textContent = label; const b = document.createElement('td'); b.colSpan = 3; b.className = 'v'; b.textContent = value; tr.append(a, b); tb.append(tr); };
-  const type = state.model.type;
-  if (type === 'doubleWishbone' || type === 'macpherson') {
-    row('Lower ball joint', P.lowerArmOuter);
-    if (dw) row('Upper ball joint', P.upperArmOuter); else row('Strut axis point', P.strutLower);
-    row((rear ? 'Toe link' : 'Tie rod') + ' outer', P.tieRodOuter);
-  } else {
-    // every joint on the upright (or arm), except the wheel centre itself
-    for (const def of E.POINTS[type]) if (def.body === 'upright' && def.id !== 'wheelCentre') { const n = E.pointName(state.model.axle, 'left', def); row(n.part + ', ' + n.point.replace(/ \(.*\)$/, ''), P[def.id]); }
-    if (s.axis) { row('Virtual lower joint', s.axis[0]); row('Virtual upper joint', s.axis[1]); }
+  thead.innerHTML = '<tr><th title="Measured from the wheel centre along the hub: inboard along the spindle, up in the plane of the brake disc, forward square to both">Joint (' + Lu() + ')</th><th>Inboard</th><th>Up</th><th>Forward</th></tr>';
+  const tb = document.createElement('tbody'), L = (v) => num(Lv(v), Ld(1));
+  const row = (label, q) => { const tr = document.createElement('tr'); [label, L(q.inboard), L(q.up), L(q.forward)].forEach((t) => { const td = document.createElement('td'); td.textContent = t; tr.append(td); }); tb.append(tr); };
+  const line = (label, value, title) => { const tr = document.createElement('tr'); const a = document.createElement('td'); a.textContent = label; if (title) a.title = title; const c = document.createElement('td'); c.colSpan = 3; c.className = 'v'; c.textContent = value; tr.append(a, c); tb.append(tr); };
+  const NAMES = { lowerArmOuter: 'Lower ball joint', upperArmOuter: 'Upper ball joint', strutLower: 'Point on the strut axis', tieRodOuter: (rear ? 'Toe link' : 'Tie rod') + ' outer' };
+  for (const j of b.joints) {
+    const n = E.pointName(m.axle, 'left', E.POINTS[type].find((d) => d.id === j.id));
+    row(NAMES[j.id] || n.part + ', ' + n.point.replace(/ \(.*\)$/, ''), j);
   }
-  if (s.axis) {
-    const lo = s.axis[0], up = s.axis[1], u = V.unit(V.sub(up, lo));
-    if (dw) line('Ball joint spacing', fmtL(V.dist(P.lowerArmOuter, P.upperArmOuter), 1));
-    if (P.tieRodOuter) line('Steering arm (to axis)', fmtL(V.len(V.cross(V.sub(P.tieRodOuter, lo), u)), 1));
-  } else line('Steering axis', 'none: the wheel does not steer, and its toe is held by the ' + (type === 'trailingArm' ? 'arm' : 'lateral links'));
+  if (type === 'multilink' && b.axis) { row('Virtual lower joint', b.axis.lower); row('Virtual upper joint', b.axis.upper); }
+  const st = b.steering, sg = b.strut, cam = m.wheel.camber;
+  if (st) line('Built-in angle (KPI + camber)', num(st.included, 1) + '°', 'How far the steering axis leans from the plane of the brake disc. This is fixed in the upright. KPI on the car is this angle minus the camber.');
+  if (type === 'doubleWishbone') {
+    line('Spindle to ball-joint line', num(st.toSpindle, 1) + '°', 'Between the upper half of the line through the ball joints and the outboard half of the spindle');
+    line('Ball joint spacing', fmtL(V.dist(P.lowerArmOuter, P.upperArmOuter), 1));
+    line('Spindle above the lower joint', fmtL(st.height, 1), 'Where the spindle passes the line through the ball joints, measured along that line');
+    if (Math.abs(st.gap) >= 0.5) line('Spindle beside that line', fmtL(Math.abs(st.gap), 1) + (st.gap > 0 ? ' in front' : ' behind'));
+  }
+  if (sg) {
+    line('Strut lean from the brake disc', num(sg.included, 1) + '°', 'Front view, + when the top leans inboard. The bore of the strut clamp sits at this angle.');
+    line('Spindle to strut', num(sg.toSpindle, 1) + '°');
+  }
+  if (st && P.tieRodOuter) { const k = E.kingpinAtTieRod(m); if (k) line('Steering arm (to axis)', fmtL(E.steeringLayout(m).armLength, 1), 'Seen from above, at the height of the outer joint'); }
+  line('Wheel mounting face', fmtL(Math.abs(b.hubFace), 1) + (b.hubFace >= 0 ? ' outboard' : ' inboard'), 'From the wheel centre: the rim offset (ET)');
   tbl.append(thead, tb);
+  if (type === 'doubleWishbone') {
+    const lo = b.joints.find((j) => j.id === 'lowerArmOuter'), up = b.joints.find((j) => j.id === 'upperArmOuter'), dx = up.inboard - lo.inboard;
+    note.textContent = 'KPI ' + num(st.included - cam, 1) + '° with ' + num(cam, 1) + '° camber needs ' + num(st.included, 1) + '° in the upright. '
+      + 'Tube with a ball joint in each end: weld the stub axle at ' + num(st.toSpindle, 1) + '° to the tube, ' + fmtL(st.height, 1) + ' above the lower joint. '
+      + 'Plate square to the hub: place the upper ball joint ' + fmtL(Math.abs(dx), 1) + (dx >= 0 ? ' further inboard' : ' further outboard') + ' than the lower one and ' + fmtL(up.up - lo.up, 1) + ' above it.';
+  } else if (type === 'macpherson') {
+    note.textContent = 'KPI is measured to the top mount, so ' + num(st.included, 1) + '° is KPI + camber at ride height. What you machine into the knuckle is the strut clamp at ' + num(sg.included, 1) + '° to the brake disc, and the lower ball joint.';
+  } else if (type === 'multilink') {
+    note.textContent = 'No tube or plate angle here: the steering axis is virtual, so only the joint positions are machined. The virtual joints and the built-in angle are for ride height.';
+  } else note.textContent = 'No steering axis: the wheel does not steer, and its toe is held by the ' + (type === 'trailingArm' ? 'arm. The camber is built into the arm.' : 'lateral links.');
 }
 $('#targetTable').addEventListener('change', (e) => {
   const key = e.target.dataset && e.target.dataset.key; if (!key) return;
@@ -3904,6 +4125,7 @@ function applyTheme() {
   set('construct', '--construct'); set('construct2d', '--construct'); set('marker', '--construct');
   // realistic view: painted parts in the part colours
   for (const M of [realMats, realGhost]) for (const [k, n] of [['upper', '--part-upper'], ['lower', '--part-lower'], ['damper', '--part-damper'], ['spring', '--part-damper']]) { const c = css(n); if (c) M[k].color.set(c); }
+  ackMat.line.color.set(css('--accent') || '#3987e5'); ackMat.ideal.color.set(css('--warn') || '#c98500'); ackMat.car.color.set(css('--ink-2') || '#888888');
   for (const v of allViews()) v.renderer.setClearColor(css('--sheet') || '#ffffff');
   requestRender();
 }
@@ -4083,13 +4305,23 @@ class Corner {
 const left = new Corner(mat), right = new Corner(ghost), propCorner = new Corner(propMat), cmpCorner = new Corner(cmpMat);
 modelGroup.add(left.group, right.group, propCorner.group, cmpCorner.group);
 
-// ---------------------------------------------------------------- realistic view (double wishbone, MacPherson)
+// ---------------------------------------------------------------- realistic view
 // The same solved points, drawn as the parts look on a car. Double wishbone: tubular arms, the lower
 // arm on rubber bushings, the upper arm on rod ends (heim / rose joints) at the body, ball joints at
 // the upright, and a coilover. MacPherson: pressed-steel lower arm on rubber bushings, the strut
-// clamped in the knuckle, a coil spring and the top mount. Both get a cast upright with hub, brake
-// disc and caliper, and a tyre on a rim. Only the look changes; every number is the same.
-const REAL_TYPES = ['doubleWishbone', 'macpherson'];
+// clamped in the knuckle, a coil spring and the top mount. Multilink: five links on rubber bushings
+// with ball joints in a cast upright, coilover on the upright. Strut + links: the same strut, two
+// lateral links and a trailing rod with a bushing in each end. Trailing arm: one pressed-steel arm on
+// two bushings, coilover on the arm. All get hub, brake disc, caliper, tyre and rim. Only the look
+// changes; every number is the same.
+const REAL_TYPES = Object.keys(E.TYPES);
+const REAL_HINT = {
+  doubleWishbone: 'lower arm on rubber bushings, upper arm on rod ends with a ball joint at the upright',
+  macpherson: 'pressed lower arm on rubber bushings, strut clamped in the knuckle',
+  multilink: 'five links on rubber bushings, ball joints in a cast upright',
+  strutLinks: 'strut clamped in the upright, lateral links and trailing rod on rubber bushings',
+  trailingArm: 'pressed arm on two rubber bushings, coilover on the arm',
+};
 const CYL_SMOOTH = new THREE.CylinderGeometry(1, 1, 1, 28, 1);
 const CYL_TAPER = new THREE.CylinderGeometry(0.7, 1, 1, 24, 1);    // radius 1 at the start, 0.7 at the end
 const CYL_HEX = new THREE.CylinderGeometry(1, 1, 1, 6, 1);         // nuts
@@ -4186,41 +4418,126 @@ class RealCorner {
     for (const o of this.meshes.values()) if (!o.userData.used) o.visible = false;
   }
   build(s, model, opts) {
-    const p = s.points, spin = s.spin, fwd = V.unit(V.cross(spin, [0, 0, 1])), up = V.cross(fwd, spin);
-    const mac = model.type === 'macpherson';
-    // L = lower ball joint, U = top of the cast upright (upper ball joint, or the strut on a MacPherson).
-    const L = p.lowerArmOuter, U = mac ? p.strutLower : p.upperArmOuter, W = p.wheelCentre, kp = V.unit(V.sub(U, L));
+    const p = s.points, spin = s.spin, fwd = V.unit(V.cross(spin, [0, 0, 1])), up = V.cross(fwd, spin), W = p.wheelCentre;
     const env = E.wheelEnvelope(model), et = model.wheel.offset;
+    const hubIn = V.sub(W, V.mul(spin, 95)), hubOut = V.add(W, V.mul(spin, et - 34)), hubMid = V.lerp(hubIn, hubOut, 0.3);
+    const c = { p, spin, fwd, up, W, hubIn, hubOut, hubMid };
+    this.rod('hub', hubIn, hubOut, 46, 'upright');
+    if (model.type === 'multilink') this.multilink(s, model, c);
+    else if (model.type === 'strutLinks') this.strutLinks(s, model, c);
+    else if (model.type === 'trailingArm') this.trailingArm(s, model, c);
+    else this.armsAndKnuckle(s, model, c);
+    this.brake(env, et, c);
+    if (p.tieRodOuter) this.tieRod(model, c);
+    this.wheel(model, env, W, spin, fwd, up, et, opts);
+  }
+  /** Double wishbone and MacPherson: the arms and a cast upright along the steering axis. */
+  armsAndKnuckle(s, model, c) {
+    const { p, hubMid, fwd } = c, mac = model.type === 'macpherson';
+    // L = lower ball joint, U = top of the cast upright (upper ball joint, or the strut on a MacPherson).
+    const L = p.lowerArmOuter, U = mac ? p.strutLower : p.upperArmOuter, kp = V.unit(V.sub(U, L));
     // Lower arm on rubber bushings: tubes (double wishbone) or pressed steel (MacPherson), ball joint at the upright.
     const aL = V.unit(V.sub(p.lowerArmInnerForward, p.lowerArmInnerRearward));
-    for (const [k, c] of [['f', p.lowerArmInnerForward], ['r', p.lowerArmInnerRearward]]) {
-      this.bushing('Lb' + k, c, aL, 'lower');
-      if (mac) this.block('Lt' + k, V.lerp(c, L, 0.5), V.sub(L, c), [0, 0, 1], 46, V.dist(c, L), 16, 'lower');
-      else this.rod('Lt' + k, c, L, 11, 'lower');
+    for (const [k, q] of [['f', p.lowerArmInnerForward], ['r', p.lowerArmInnerRearward]]) {
+      this.bushing('Lb' + k, q, aL, 'lower');
+      if (mac) this.block('Lt' + k, V.lerp(q, L, 0.5), V.sub(L, q), [0, 0, 1], 46, V.dist(q, L), 16, 'lower');
+      else this.rod('Lt' + k, q, L, 11, 'lower');
     }
     this.ballJoint('Lbj', L, kp, 22, 'lower');
-    const hubIn = V.sub(W, V.mul(spin, 95)), hubOut = V.add(W, V.mul(spin, et - 34)), hubMid = V.lerp(hubIn, hubOut, 0.3);
     if (mac) this.strut(s, model, hubMid, fwd);
     else {
       // Upper arm: two tubes on rod ends at the body, a ball joint at the upright (stud pointing down).
       const aU = V.unit(V.sub(p.upperArmInnerForward, p.upperArmInnerRearward));
-      for (const [k, c] of [['f', p.upperArmInnerForward], ['r', p.upperArmInnerRearward]]) {
-        const start = this.rodEnd('Ub' + k, c, aU, V.sub(U, c));
-        this.sleeve('Ubung' + k, V.add(start, V.mul(V.unit(V.sub(U, c)), 8)), V.unit(V.sub(U, c)), 18, 11, 'upper');   // threaded insert welded in the tube
+      for (const [k, q] of [['f', p.upperArmInnerForward], ['r', p.upperArmInnerRearward]]) {
+        const start = this.rodEnd('Ub' + k, q, aU, V.sub(U, q));
+        this.sleeve('Ubung' + k, V.add(start, V.mul(V.unit(V.sub(U, q)), 8)), V.unit(V.sub(U, q)), 18, 11, 'upper');   // threaded insert welded in the tube
         this.rod('Ut' + k, start, U, 9, 'upper');
       }
       this.ballJoint('Ubj', U, V.mul(kp, -1), 20, 'upper');
       this.sleeve('kpTop', V.sub(U, V.mul(kp, 30)), kp, 22, 19, 'upright');          // boss for the upper ball-joint stud
-      this.coilover(s, p, L, aL);
+      this.coilover(s, aL);
+      for (const [k, a, b] of [['f', p.lowerArmInnerForward, L], ['r', p.lowerArmInnerRearward, L]]) this.rod('dTab' + k, p.damperLower, V.footOnLine(p.damperLower, a, b), 8, 'lower');
     }
     // Upright (knuckle): body along the steering axis, arms to the hub, steering arm.
     this.rod('kp', V.add(L, V.mul(kp, 16)), V.sub(U, V.mul(kp, 30)), 22, 'upright', true);   // MacPherson: up to the strut clamp
-    this.rod('hub', hubIn, hubOut, 46, 'upright');
     this.rod('toHubLo', hubMid, V.add(L, V.mul(kp, 20)), 24, 'upright', true);
     this.rod('toHubUp', hubMid, V.sub(U, V.mul(kp, 32)), 20, 'upright', true);
-    const foot = V.footOnLine(p.tieRodOuter, L, U);
-    this.rod('steerArm', V.lerp(foot, hubMid, 0.3), p.tieRodOuter, 16, 'upright', true);
-    // Hub flange with studs, brake disc on its hat, caliper behind the axle.
+    this.rod('steerArm', V.lerp(V.footOnLine(p.tieRodOuter, L, U), hubMid, 0.3), p.tieRodOuter, 16, 'upright', true);
+  }
+  /** Horizontal axis square to a link: the way its bushing bolt lies. */
+  boltAxis(a, b) { const d = V.sub(b, a), q = V.cross(d, [0, 0, 1]); return V.len(q) > 1e-6 ? V.unit(q) : [1, 0, 0]; }
+  /** A link on a rubber bushing at the body: the tube, and the bushing with its bracket. */
+  link(name, inner, outer, r, mat) {
+    const d = V.unit(V.sub(outer, inner));
+    this.bushing(name + 'B', inner, this.boltAxis(inner, outer), mat);
+    this.rod(name + 'T', V.add(inner, V.mul(d, 20)), outer, r, mat);
+  }
+  /** Rubber bushing in the outer end of a link, between two lugs of the upright that reach back to `to`. */
+  outerBushing(name, q, axis, armMat, to) {
+    this.sleeve(name + 'o', q, axis, 34, 19, armMat);
+    this.sleeve(name + 'r', q, axis, 40, 13, 'rubber');
+    this.sleeve(name + 'b', q, axis, 66, 6, 'steel');
+    for (const sg of [1, -1]) {
+      const at = V.add(q, V.mul(axis, sg * 24));
+      this.sleeve(name + 'l' + sg, at, axis, 8, 20, 'upright');
+      this.rod(name + 'a' + sg, at, to, 11, 'upright');
+    }
+  }
+  /** Multilink: each link on a rubber bushing at the body and a ball joint in the upright, which is cast with an arm to every joint. */
+  multilink(s, model, c) {
+    const { p, hubMid, hubIn, spin } = c, body = V.lerp(hubIn, hubMid, 0.4);
+    for (const [a, b, part] of E.TYPES.multilink.links) {
+      if (part === 'tieRod') continue;
+      const upper = part.startsWith('upper'), mat = PART_MAT[part], stud = [0, 0, upper ? -1 : 1], q = p[b];
+      this.link(part, p[a], q, upper ? 9 : 11, mat);
+      this.ballJoint(part + 'J', q, stud, upper ? 16 : 18, mat);
+      const boss = V.add(q, V.mul(stud, 30));
+      this.sleeve(part + 'Boss', boss, stud, 20, 16, 'upright');
+      this.rod(part + 'Arm', body, boss, 24, 'upright', true);
+    }
+    this.rod('steerArm', body, p.tieRodOuter, 20, 'upright', true);
+    // Damper on a lug of the upright; its spring sits above any link it passes close to.
+    this.coilover(s, [1, 0, 0], [['upperForwardLinkInner', 'upperForwardLinkOuter'], ['upperRearwardLinkInner', 'upperRearwardLinkOuter']].map(([a, b]) => [p[a], p[b]]));
+    this.rod('dLug', body, p.damperLower, 20, 'upright', true);
+  }
+  /** Strut with two lateral links and a trailing rod: rubber bushings in both ends of every link. */
+  strutLinks(s, model, c) {
+    const { p, hubMid, hubIn, fwd } = c, body = V.lerp(hubIn, hubMid, 0.4);
+    this.strut(s, model, hubMid, fwd);
+    const u = V.unit(V.sub(s.damper[0], s.damper[1]));
+    this.rod('toStrut', hubMid, V.add(p.strutLower, V.mul(u, -10)), 30, 'upright', true);
+    for (const [a, b, part] of E.TYPES.strutLinks.links) {
+      const mat = PART_MAT[part], rod = part === 'trailingRod';
+      this.link(part, p[a], p[b], rod ? 9 : 11, mat);
+      this.outerBushing(part + 'O', p[b], this.boltAxis(p[a], p[b]), mat, body);
+    }
+  }
+  /** Trailing or semi-trailing arm: a pressed box arm from two bushings on the pivot axis to the hub, with a web between its legs. */
+  trailingArm(s, model, c) {
+    const { p, hubIn, hubMid, W, spin } = c, A = p.trailingArmPivotInboard, B = p.trailingArmPivotOutboard, ax = V.unit(V.sub(B, A));
+    this.bushing('Tin', A, ax, 'lower'); this.bushing('Tout', B, ax, 'lower');
+    const end = V.lerp(hubIn, hubMid, 0.5), n = V.unit(V.cross(V.sub(B, A), V.sub(end, A)));
+    const leg = (name, q) => this.block(name, V.lerp(q, end, 0.5), V.sub(end, q), n, 44, V.dist(q, end), 46, 'lower');
+    leg('Tleg1', A); leg('Tleg2', B);
+    this.rod('Tcross', V.lerp(A, end, 0.16), V.lerp(B, end, 0.16), 19, 'lower');
+    this.plate('Tweb', [V.lerp(A, end, 0.16), V.lerp(B, end, 0.16), end], 26, 'lower');
+    this.sleeve('Thub', V.lerp(hubIn, hubMid, 0.45), spin, 62, 58, 'lower');                // the hub carrier welded to the arm
+    this.coilover(s, ax);
+    this.rod('dLug', end, p.damperLower, 22, 'lower', true);
+  }
+  /** Flat triangular plate, t thick, through three points. */
+  plate(name, q, t, mat) {
+    const n = V.mul(V.unit(V.cross(V.sub(q[1], q[0]), V.sub(q[2], q[0]))), t / 2);
+    const a = q.map((v) => V.add(v, n)), b = q.map((v) => V.sub(v, n)), tri = [a[0], a[1], a[2], b[0], b[2], b[1]];
+    for (let i = 0; i < 3; i++) { const j = (i + 1) % 3; tri.push(a[i], b[i], b[j], a[i], b[j], a[j]); }
+    let g = this[name + 'Geo'];
+    if (!g) { g = this[name + 'Geo'] = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(tri.length * 3), 3)); }
+    g.attributes.position.array.set(tri.flat()); g.attributes.position.needsUpdate = true; g.computeVertexNormals();
+    const o = this.mesh(name, g, mat); o.frustumCulled = false;
+    return o;
+  }
+  /** Hub flange with studs, brake disc on its hat, caliper behind the axle. */
+  brake(env, et, { W, spin, fwd, up }) {
     const flange = V.add(W, V.mul(spin, et - 6));
     this.sleeve('flange', flange, spin, 12, 62, 'steel');
     for (let i = 0; i < 5; i++) {
@@ -4232,7 +4549,9 @@ class RealCorner {
     this.rod('hat', discC, flange, 74, 'disc');
     const cdir = V.unit(V.add(V.mul(fwd, -Math.cos(0.35)), V.mul(up, Math.sin(0.35))));
     this.block('caliper', V.add(discC, V.mul(cdir, discR - 22)), spin, cdir, 118, 64, 46, 'caliper');
-    // Tie rod (toe link on the rear) with its joints; on the front a rack boot and the rack housing.
+  }
+  /** Tie rod (toe link on the rear) with its joints; on the front a rack boot and the rack housing. */
+  tieRod(model, { p }) {
     const ti = p.tieRodInner, to = p.tieRodOuter, dT = V.unit(V.sub(to, ti));
     this.rod('tie', V.add(ti, V.mul(dT, 18)), V.sub(to, V.mul(dT, 34)), 9, 'tie');
     this.rod('tieEnd', V.sub(to, V.mul(dT, 52)), to, 13, 'steel');
@@ -4241,8 +4560,7 @@ class RealCorner {
     if (model.axle === 'front') {
       for (let i = 0; i < 6; i++) this.ring('boot' + i, V.add(ti, V.mul(dT, -12 - i * 11)), dT, 21 - i * 0.8, 'rubber');
       this.rod('rack', [ti[0], ti[1] - 75, ti[2]], [ti[0], Math.max(0, ti[1] - 260), ti[2]], 22, 'bracket');
-    } else this.clevis('tieInC', ti, aL, 20, [0, 0, 1], 'bracket');
-    this.wheel(model, env, W, spin, fwd, up, et, opts);
+    } else this.clevis('tieInC', ti, this.boltAxis(ti, to), 20, [0, 0, 1], 'bracket');
   }
   /** Coil spring between two perches on the axis ax (rebuilt only when its length or size changes). */
   coil(perchLo, perchHi, ax, radius, wire, turns) {
@@ -4252,31 +4570,42 @@ class RealCorner {
     this.spring.matrix.makeBasis(new THREE.Vector3(...e1), new THREE.Vector3(...ax), new THREE.Vector3(...e2)).setPosition(s0[0], s0[1], s0[2]);
     this.spring.matrixWorldNeedsUpdate = true;
   }
-  /** Double wishbone coilover: damper body, chrome shaft, eye bushing on the lower arm, top mount, spring between its perches. */
-  coilover(s, p, L, aL) {
+  /**
+   * Coilover: damper body, chrome shaft, eye bushing at its lower mount (bolt along `bolt`), top
+   * mount, spring between its perches. `links`: [a, b] pairs the spring must sit above when the
+   * damper passes close to them.
+   */
+  coilover(s, bolt, links) {
     const dU = s.damper[0], dL = s.damper[1], dAx = V.unit(V.sub(dU, dL)), dLen = V.dist(dU, dL);
-    const bodyTop = V.add(dL, V.mul(dAx, dLen * 0.56));
+    let lo = 0.3;
+    for (const [a, b] of links || []) {
+      // closest approach of the damper axis and the link
+      const w = V.sub(b, a), n = V.cross(dAx, w), nn = V.dot(n, n); if (nn < 1e-6) continue;
+      const r = V.sub(a, dL), t = V.dot(V.cross(r, w), n) / nn, k = V.dot(V.cross(r, dAx), n) / nn;
+      if (k > -0.05 && k < 1.05 && Math.abs(V.dot(r, n)) / Math.sqrt(nn) < 66) lo = Math.max(lo, (t + 34) / dLen);
+    }
+    lo = Math.min(lo, 0.64);
+    const bodyTop = V.add(dL, V.mul(dAx, dLen * Math.max(0.56, lo + 0.06)));
     this.rod('dBody', V.add(dL, V.mul(dAx, 18)), bodyTop, 23, 'damper');
     this.rod('dShaft', bodyTop, V.sub(dU, V.mul(dAx, 8)), 8, 'chrome');
-    this.sleeve('dEye', dL, aL, 42, 15, 'steel');
-    this.sleeve('dEyeR', dL, aL, 46, 9, 'rubber');
-    for (const [k, a, b] of [['f', p.lowerArmInnerForward, L], ['r', p.lowerArmInnerRearward, L]]) this.rod('dTab' + k, dL, V.footOnLine(dL, a, b), 8, 'lower');
+    this.sleeve('dEye', dL, bolt, 42, 15, 'steel');
+    this.sleeve('dEyeR', dL, bolt, 46, 9, 'rubber');
     this.sleeve('dTop', dU, dAx, 14, 40, 'rubber');
     this.sleeve('dTopPlate', V.add(dU, V.mul(dAx, 10)), dAx, 6, 56, 'bracket');
-    const perchLo = V.add(dL, V.mul(dAx, dLen * 0.3)), perchHi = V.sub(dU, V.mul(dAx, 22));
+    const perchLo = V.add(dL, V.mul(dAx, dLen * lo)), perchHi = V.sub(dU, V.mul(dAx, 22));
     this.sleeve('perchLo', perchLo, dAx, 6, 54, 'steel');
     this.sleeve('perchHi', perchHi, dAx, 6, 54, 'steel');
-    this.coil(perchLo, perchHi, dAx, 46, 6.5, 6.5);
+    this.coil(perchLo, perchHi, dAx, 46, 6.5, lo > 0.45 ? 4.5 : 6.5);
   }
   /**
-   * MacPherson strut. The damper body is fixed to the knuckle (split clamp with two bolts round
+   * Strut (MacPherson and strut + links). The damper body is fixed to the knuckle (split clamp with two bolts round
    * its lower end), the piston rod slides up to the top mount, and the spring sits between a perch
    * on the body and the top mount, so it shortens with bump. The top mount pivots; the steering
    * axis runs from it to the lower ball joint.
    */
   strut(s, model, hubMid, fwd) {
     const T = s.damper[0], S = s.damper[1], u = V.unit(V.sub(T, S));
-    const P0 = model.points.macpherson, bodyLen = 0.6 * V.dist(P0.strutTopMount, P0.strutLower);   // the body is rigid with the knuckle
+    const P0 = model.points[model.type], bodyLen = 0.6 * V.dist(P0.strutTopMount, P0.strutLower);   // the body is rigid with the knuckle
     const bodyTop = V.add(S, V.mul(u, bodyLen));
     this.rod('sBody', V.sub(S, V.mul(u, 40)), bodyTop, 25, 'damper');
     this.sleeve('sCap', bodyTop, u, 10, 21, 'steel');
@@ -4372,6 +4701,74 @@ modelGroup.add(axisLines.obj, frontL.obj, frontR.obj, frontMarks.obj, sideL.obj,
 const proxy = new THREE.Object3D();
 scene.add(proxy);
 
+// Ackermann lines (front axle, optional): on the ground, the line through each front wheel's axle and
+// the rear axle line. With 100 % Ackermann the two lines meet on the rear axle line: every wheel then
+// rolls round the same point. They start at the steering axis, as the Ackermann % does.
+let ackOn = false, ackBack = null, ackKey = '';
+const ackActive = () => ackOn && state.model.axle === 'front';
+const ackMat = { line: new THREE.MeshBasicMaterial(), ideal: new THREE.LineDashedMaterial({ dashSize: 70, gapSize: 45 }), car: new THREE.LineBasicMaterial() };
+const ackIdeal = new DynLines(ackMat.ideal, 4, 0), ackCar = new DynLines(ackMat.car, 200, 0);
+const ackBars = [0, 1].map(() => new THREE.Mesh(CYL, ackMat.line)), ackDots = [0, 1].map(() => new THREE.Mesh(SPH, ackMat.line));
+modelGroup.add(ackIdeal.obj, ackCar.obj, ...ackBars, ...ackDots);
+for (const o of [ackIdeal.obj, ackCar.obj, ...ackBars, ...ackDots]) o.layers.set(3);   // main view only
+/** The plan-view numbers behind the lines, for the current rack position; null without a steering axis. */
+function ackNow() {
+  const z = sweepS && sweepS.zero, l = cur && cur.left, r = cur && cur.right;
+  if (!z || !z.axisGround || !l || !r) return null;
+  const L = state.model.vehicle.wheelbase, yK = z.axisGround[1], x0 = z.wc[0], xr = x0 - L;
+  const a = { L, yK, x0, xr, zL: l.cp[2] + 3, zR: r.cp[2] + 3, turning: false };
+  const dL = -(l.toe - z.toe), dR = r.toe - z.toe;               // + = turned to the left
+  if (Math.min(Math.abs(dL), Math.abs(dR)) > 0.3 && dL * dR > 0) {
+    const side = Math.sign(dL), R = Math.PI / 180, yi = side * yK, di = side > 0 ? dL : dR, d0 = side > 0 ? dR : dL;
+    Object.assign(a, { turning: true, side, inner: Math.abs(di), outer: Math.abs(d0), yi, yo: -yi,
+      ci: yi + L / Math.tan(di * R), co: -yi + L / Math.tan(d0 * R),            // where each line crosses the rear axle line
+      ideal: E.idealOuterDeg(Math.abs(di), 2 * yK, L), percent: E.ackermannPercent(Math.abs(di), Math.abs(d0), 2 * yK, L) });
+  } else {
+    // Straight ahead: the steering-arm lines, and where they meet on the car's centre line.
+    const k = E.kingpinAtTieRod(state.model), o = state.model.points[state.model.type].tieRodOuter;
+    if (k && o) { const t = Math.abs(k[1] - o[1]) > 1e-3 ? k[1] / (k[1] - o[1]) : NaN; a.arm = { k, o, meet: k[0] + (o[0] - k[0]) * t }; }
+  }
+  return a;
+}
+/** Plan-view window for the Top camera: the car, and the turn centre up to about 9 m to the side. */
+function ackFrame() {
+  const a = ackNow(), ht = halfTrack(), R = state.model.wheel.radius;
+  const far = a.turning ? Math.min(9000, Math.ceil(Math.max(Math.abs(a.ci), Math.abs(a.co)) / 1000) * 1000) : ht;
+  const near = -(ht + 300), out = far + 350, left = !a.turning || a.side > 0;
+  const meet = a.arm && a.arm.meet < a.xr - R ? Math.max(a.arm.meet, a.x0 - 2 * a.L) - 150 : Infinity;   // straight ahead: show where the arm lines meet
+  let x0 = Math.min(a.xr - R - 250, meet), x1 = a.x0 + R + 350;
+  if (!a.turning) { const h = x1 - x0; x0 -= 0.2 * h; x1 += 0.12 * h; }                  // room for the buttons and the hint
+  return { x0, x1, y0: left ? near : -out, y1: left ? out : -near, key: a.turning ? a.side + ':' + far : '0:' + Math.round(meet / 100) };
+}
+function updateAck() {
+  const a = ackActive() ? ackNow() : null;
+  for (const o of [...ackBars, ...ackDots]) o.visible = false;
+  if (!a) { ackIdeal.set([]); ackCar.set([]); return; }
+  const zg = (a.zL + a.zR) / 2, ht = halfTrack(), R = state.model.wheel.radius, w = state.model.wheel.width / 2, car = [];
+  // rear axle line, centre line and the two rear wheels (drawn at the front track width)
+  const reach = a.turning ? a.side * Math.min(40000, Math.max(Math.abs(a.ci), Math.abs(a.co)) + 200) : ht;
+  car.push(...dashDot([a.xr, -(a.turning ? a.side : 1) * ht, zg], [a.xr, reach, zg], 110, 35, 12).slice(0, 180), [[a.xr - R, 0, zg], [a.x0, 0, zg]]);
+  for (const s of [1, -1]) { const c = [[a.xr - R, s * ht - w, zg], [a.xr + R, s * ht - w, zg], [a.xr + R, s * ht + w, zg], [a.xr - R, s * ht + w, zg]]; for (let i = 0; i < 4; i++) car.push([c[i], c[(i + 1) % 4]]); }
+  ackCar.set(car);
+  const r = 7;
+  if (a.turning) {
+    const z = (y) => (y > 0 ? a.zL : a.zR), A = [a.x0, a.yi, z(a.yi)], B = [a.x0, a.yo, z(a.yo)], Ci = [a.xr, a.ci, zg], Co = [a.xr, a.co, zg];
+    [[A, Ci], [B, Co]].forEach(([p, q], i) => {
+      if (Math.abs(q[1]) > 40000) q = V.lerp(p, q, 40000 / Math.abs(q[1]));
+      ackBars[i].visible = placeBar(ackBars[i], p, q, r); ackDots[i].visible = true; ackDots[i].position.set(q[0], q[1], q[2]); ackDots[i].scale.setScalar(26);
+    });
+    ackIdeal.set([[B, Ci]]);
+  } else {
+    ackIdeal.set([]);
+    if (a.arm && Number.isFinite(a.arm.meet) && Math.abs(a.arm.meet) < 40000) {
+      const z = a.arm.o[2], from = (a.arm.o[0] - a.arm.meet) * Math.sign(a.arm.k[0] - a.arm.meet) > (a.arm.k[0] - a.arm.meet) * Math.sign(a.arm.k[0] - a.arm.meet) ? a.arm.o : a.arm.k;
+      [1, -1].forEach((s, i) => { ackBars[i].visible = placeBar(ackBars[i], [from[0], s * from[1], z], [a.arm.meet, 0, z], r); });
+      ackDots[0].visible = true; ackDots[0].position.set(a.arm.meet, 0, z); ackDots[0].scale.setScalar(26);
+    }
+  }
+  if (mainKind === 'top' && !mainMoved && ackFrame().key !== ackKey) frameMain('top');
+}
+
 function farOk(p) { return p && Math.abs(p[0]) < 40000 && Math.abs(p[1]) < 40000 && Math.abs(p[2]) < 40000; }
 /** Roll centre shown in the front view: from both contact-patch lines in roll, else the heave one on the centre line. */
 function rcPointNow() {
@@ -4412,6 +4809,7 @@ function pivotSegs(s, type) {
   return segs;
 }
 function updateScene() {
+  updateAck();
   const l = cur && cur.left, r = cur && cur.right;
   const hovL = state.hover && state.hover.side === 'left' ? state.hover.id : null;
   const hovR = state.hover && state.hover.side === 'right' ? state.hover.id : null;
@@ -4521,12 +4919,18 @@ function frameView(key) {
   else if (key === 'front') setCamera(v, [0, 0, 330], [1, 0, 0], fitHalf(v, 2 * (ht + 260), 760));
   else if (key === 'side') { const f = sideFrame(); setCamera(v, [f.cx, ht, f.cz], [0, 1, 0], fitHalf(v, f.w, f.h)); }
 }
+let mainKind = 'iso', mainMoved = false;   // last chosen camera, and whether the user has orbited or panned since
 function frameMain(kind) {
   const v = views.main; if (!v) return;
   const ht = halfTrack();
+  mainKind = kind; mainMoved = false;
+  $('#mainTitle').textContent = { iso: 'Isometric', front: 'Front', side: 'Side', top: 'From above' }[kind];
   if (kind === 'front') setCamera(v, [0, 0, 330], [1, 0, 0], fitHalf(v, 2 * (ht + 260), 760));
   else if (kind === 'side') { const f = sideFrame(); setCamera(v, [f.cx, ht, f.cz], [0, 1, 0], fitHalf(v, f.w, f.h)); }
-  else if (kind === 'top') setCamera(v, [0, 0, 0], [-0.0005, 0, 1], fitHalf(v, 2 * (ht + 260), 900));
+  else if (kind === 'top' && ackActive() && ackNow()) {
+    const f = ackFrame(); ackKey = f.key;
+    setCamera(v, [(f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2, 0], [-0.0005, 0, 1], fitHalf(v, f.y1 - f.y0, f.x1 - f.x0));
+  } else if (kind === 'top') setCamera(v, [0, 0, 0], [-0.0005, 0, 1], fitHalf(v, 2 * (ht + 260), 900));
   else setCamera(v, [-40, ht * 0.58, 320], [1, 0.95, 0.62], fitHalf(v, ht + 820, 900));
   for (const b of document.querySelectorAll('#viewSeg button')) b.setAttribute('aria-pressed', String(b.dataset.view === kind));
 }
@@ -4535,9 +4939,39 @@ function applyLayers() {
   if (state.constructions) { c.layers.enable(1); c.layers.enable(2); } else { c.layers.disable(1); c.layers.disable(2); }
 }
 
-views.main = makeView('main', $('#viewMain'), { rotate: true, layers: [0] });
+views.main = makeView('main', $('#viewMain'), { rotate: true, layers: [0, 3] });
 views.front = makeView('front', $('#viewFront'), { rotate: false, layers: [0, 1] });
 views.side = makeView('side', $('#viewSide'), { rotate: false, layers: [0, 2] });
+views.main.controls.addEventListener('start', () => { mainMoved = true; });
+
+// One view over the whole window (Esc or the same button closes it). The sliders stay under it.
+let expanded = null;
+function expandView(key) {
+  const box = document.querySelector('.views');
+  const before = expanded || key; if (!before) return;
+  for (const v of allViews()) if (!expanded) v.small = { halfH: v.halfH, halfW: v.halfH * v.w / Math.max(1, v.h) };
+  expanded = key;
+  box.classList.toggle('expanded', !!key);
+  document.body.classList.toggle('has-expanded', !!key);
+  for (const v of allViews()) v.el.classList.toggle('big', v.key === key);
+  for (const v of allViews()) {
+    if (key && v.key !== key) continue;                       // hidden for now
+    resizeView(v);
+    // keep everything that was visible: same height, or lower zoom when the shape is narrower
+    v.halfH = key ? Math.max(v.small.halfH, v.small.halfW / (v.w / Math.max(1, v.h))) : v.small.halfH;
+    applyFrustum(v);
+  }
+  if ((key || before) === 'main' && mainKind === 'top' && ackActive() && !mainMoved) frameMain('top');
+  syncExpand(); requestRender();
+}
+function syncExpand() {
+  for (const b of document.querySelectorAll('[data-expand]')) {
+    const on = expanded === b.dataset.expand;
+    b.textContent = on ? 'Close' : 'Expand'; b.setAttribute('aria-pressed', String(on));
+    b.title = on ? 'Back to all views (Esc)' : 'Show this view over the whole window. Press F11 as well for the full screen.';
+  }
+}
+syncExpand();
 
 const tc = new TransformControls(views.main.camera, views.main.renderer.domElement);
 const gizmo = tc.getHelper ? tc.getHelper() : tc;
@@ -4650,6 +5084,13 @@ makeTag(views.front, '', () => dzv(rcPointNow()), () => 'RC');
 makeTag(views.front, '', () => (cur && cur.left && farOk(cur.left.fvic) ? dzv(cur.left.fvic) : null), () => 'IC');
 makeTag(views.side, '', () => (cur && cur.left && farOk(cur.left.svic) ? dzv(cur.left.svic) : null), () => 'SVIC');
 makeTag(views.side, '', () => (cur && cur.left && farOk(cur.left.svic2d) ? dzv(cur.left.svic2d) : null), () => 'SVIC 2D');
+const ackTag = (f, pos, text) => makeTag(views.main, '', () => { const a = ackActive() ? ackNow() : null; return a && f(a) ? dzv(pos(a)) : null; }, () => { const a = ackNow(); return a ? text(a) : ''; });
+const ackAt = (a, y, c, f) => { const q = V.lerp([a.x0, y, a.zL], [a.xr, c, a.zL], f); return q; };
+ackTag((a) => a.turning, (a) => ackAt(a, a.yi, a.ci, 0.45), (a) => 'Inner ' + num(a.inner, 1) + '°');
+ackTag((a) => a.turning, (a) => ackAt(a, a.yo, a.co, a.side > 0 ? 0.66 : 0.4), (a) => 'Outer ' + num(a.outer, 1) + '° (100 % = ' + num(a.ideal, 1) + '°)');
+ackTag((a) => a.turning && Number.isFinite(a.percent), (a) => [a.xr - 260, a.side * Math.min(9000, Math.abs(a.ci)) * (a.side > 0 ? 0.95 : 0.65), a.zL], (a) => 'Ackermann ' + num(a.percent, 0) + ' %');
+ackTag((a) => !a.turning && a.arm && Number.isFinite(a.arm.meet), (a) => [a.arm.meet, 0, a.arm.o[2]], (a) => fmtL(Math.abs(a.xr - a.arm.meet), 0) + (a.arm.meet < a.xr ? ' behind' : ' ahead of') + ' the rear axle');
+ackTag(() => true, (a) => [a.xr - state.model.wheel.radius - (a.turning ? 130 : 60), halfTrack() * 0.75, a.zL], () => 'Rear axle');
 // Part labels sit at the inboard ends of the links so they spread out instead of crowding the upright.
 const PART_TAGS = [
   { text: 'Upper arm', color: '--part-upper', types: ['doubleWishbone'], at: (p) => V.lerp(V.lerp(p.upperArmInnerForward, p.upperArmInnerRearward, 0.5), p.upperArmOuter, 0.12) },
@@ -4668,7 +5109,7 @@ const PART_TAGS = [
   { text: 'Wheel', color: '--ink-2', types: Object.keys(E.TYPES), at: (p, s) => V.add(s.wc, [state.model.wheel.radius, state.model.wheel.width / 2, 0]) },
 ];
 for (const pt of PART_TAGS) {
-  const t = makeTag(views.main, 'part', () => { if (!(state.labels && cur && cur.left && pt.types.includes(state.model.type))) return null; const q = pt.at(cur.left.points, cur.left); return q ? dzv(q) : null; }, () => (typeof pt.text === 'function' ? pt.text() : pt.text));
+  const t = makeTag(views.main, 'part', () => { if (!(state.labels && !(ackActive() && mainKind === 'top') && cur && cur.left && pt.types.includes(state.model.type))) return null; const q = pt.at(cur.left.points, cur.left); return q ? dzv(q) : null; }, () => (typeof pt.text === 'function' ? pt.text() : pt.text));
   t.el.style.color = 'var(' + pt.color + ')';
   t.pushOut = true;
 }

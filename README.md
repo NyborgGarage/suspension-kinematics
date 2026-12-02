@@ -20,12 +20,24 @@ a browser (double-click it). It needs an internet connection to load three.js.
   with a separate front and rear multilink example. On the rear axle also strut with two lateral
   links and a trailing rod, and trailing arm (pure trailing arm, or semi-trailing when the pivot
   axis is swept).
-- Diagram or Realistic drawing (button above the 3D view). Realistic shows the parts as they look
-  on a car. Double wishbone: lower arm on rubber bushings, upper arm on rod ends (heim / rose
-  joints) with a ball joint at the upright, coilover. MacPherson: pressed lower arm on rubber
-  bushings, strut clamped in the knuckle, spring and top mount. Both have a cast upright with hub,
-  brake disc and caliper and a see-through (or solid) wheel. The numbers are the same.
-- Isometric, front and side views. Click a point, drag the arrows, or type values.
+- Diagram or Realistic drawing (button above the 3D view) for every suspension type. Realistic shows
+  the parts as they look on a car. Double wishbone: lower arm on rubber bushings, upper arm on rod
+  ends (heim / rose joints) with a ball joint at the upright, coilover. MacPherson: pressed lower arm
+  on rubber bushings, strut clamped in the knuckle, spring and top mount. Multilink: five links on
+  bushings with ball joints in a cast upright. Strut + links: strut, lateral links and trailing rod.
+  Trailing arm: pressed arm on two bushings. All have hub, brake disc, caliper and a see-through (or
+  solid) wheel. The numbers are the same.
+- Isometric, front and side views. Click a point, drag the arrows, or type values. **Expand** shows
+  one view over the whole window.
+- Ackermann lines (front axle): the car from above with the line through each front wheel's axle, the
+  rear axle line, and where the outer wheel's line would go at 100 %. Straight ahead it shows where
+  the steering-arm lines meet.
+- Upright build dimensions, measured from the hub so they go straight into CAD: every joint, the
+  built-in angle (KPI + camber), the angle between spindle and ball-joint line, and what they mean for
+  an upright made from a tube or from a plate.
+- Static camber can be changed in two ways: a new upright (the hub sits at a new angle, KPI stays) or
+  adjusted on the car (same upright, the upper joint or the top mount moves, KPI changes).
+- **Reset all values** puts the variant back to a basic setup; Undo brings your values back.
 - Wheel-travel, body-roll and rack sliders; Play animates bump and droop.
 - Charts in heave, roll (camber to ground, roll steer, roll-centre height and sideways
   movement) and steering.
@@ -52,7 +64,7 @@ a browser (double-click it). It needs an internet connection to load three.js.
 - Whole car in roll: with a front-axle and a rear-axle variant, the app gives the roll axis
   height under the CG, the roll angle per g, and the front share of roll stiffness and of
   lateral load transfer.
-- 85 engine checks run on load and compare the solver with values worked out by hand.
+- 101 engine checks run on load and compare the solver with values worked out by hand.
 
 - Room inside the wheel: rim width, offset (ET) and rim wall define the wheel. Ball joints,
   arms, tie rods and the strut are checked against rim, tyre and hub face at full bump and

@@ -61,7 +61,7 @@ documentation, code, identifiers and comments are in English.
 - `prototype/suspension-prototype.html` is the Phase 1 clickable prototype: one HTML
   file, plain JavaScript + three.js 0.170 from jsDelivr (no build step). The engine part
   (a classic `<script>`, no DOM) is a generic 6-unknown Newton solver for the upright
-  pose, for double wishbone, MacPherson, multilink (front and rear), (rear) strut + lateral links and trailing arm, with 85 hand-checked "engine checks" that
+  pose, for double wishbone, MacPherson, multilink (front and rear), (rear) strut + lateral links and trailing arm, with 101 hand-checked "engine checks" that
   run on page load. Charts sweep heave, body roll (`rollAt`/`sweepRoll`: wheels at ∓h·tan φ,
   camber to ground, roll steer, roll centre from both contact-patch lines) and steering.
   Anti values come from the 3D path of the contact patch / wheel centre (virtual work); the
@@ -80,12 +80,22 @@ documentation, code, identifiers and comments are in English.
   "Solve every type" (`startSolveAll`): the variant's ticked targets (`ticked`) solved with `createTargetSolver` for each type
   allowed on the axle, from that type's own points and locks (`freeCoordsFor`); axis targets are n/a for types without a
   steering axis. Results table `renderSolveAll`; `variantFromSolve` opens a result as a new variant. Moves > 100 mm are flagged.
-  Realistic view (`look`, `RealCorner`, lit MeshStandardMaterial, saved under `LOOK_KEY`): double wishbone and MacPherson (`REAL_TYPES`).
-  DW: lower arm on rubber bushings, upper arm on rod ends (heim / rose joints) at the body and a ball joint at the upright, coilover.
-  MacPherson (`strut`): pressed lower arm on bushings, strut body clamped in the knuckle, rod, spring, bump stop, top mount.
-  Both: upright/hub/disc/caliper, spring tube rebuilt by length (`coil`),
+  Realistic view (`look`, `RealCorner`, lit MeshStandardMaterial, saved under `LOOK_KEY`): all types (`REAL_TYPES`, `REAL_HINT`).
+  `build` draws the hub, then one method per type: `armsAndKnuckle` (DW: lower arm on rubber bushings, upper arm on rod ends
+  (heim / rose joints) at the body and a ball joint at the upright, coilover; MacPherson: pressed lower arm on bushings, `strut`
+  clamped in the knuckle), `multilink`, `strutLinks`, `trailingArm`; then shared `brake`, `tieRod`, `wheel`. `coilover` lifts its
+  spring above links it passes close to.
+  All: hub/disc/caliper, spring tube rebuilt by length (`coil`),
   lathe tyre and rim (see-through unless `solidWheel`). The diagram's points stay on top (depthTest off) for editing.
   Caliper and disc are drawn only; the packaging check does not include them.
+  Upright as a part: `E.uprightBuild(model)` gives every joint in the hub frame (inboard, up, forward from the wheel centre), the
+  built-in angle (KPI + camber), spindle-to-axis angle, and where the spindle passes the ball-joint line; shown by `renderUpright`.
+  Static camber has two meanings (`camberMode`, saved under `CAMBER_KEY`): 'new' = new upright (joints stay, hub tilts) and
+  'car' = `E.adjustCamber` (rigid upright leans over; DW/multilink upper outer joints move, strut top mount slides level; lower arm
+  lengths, contact-patch height and toe are kept; null for a trailing arm).
+  `resetAllValues` (top bar) puts the active variant back to the example for its type and axle. `expandView(key)` shows one view
+  over the whole window (class `expanded` on `.views`, Esc closes). Ackermann lines (`ackOn`, `ackNow`, `updateAck`, layer 3, main
+  view only) start at the steering axis at ground level, like the Ackermann %; Top camera frames the turn centre (`ackFrame`).
   Variants A–D (`state.variants`, `switchVariant`, `addVariant`): whole models side by side, each with its
   own baseline and undo. The active one lives in `state.model`; `variantModel(v)` reads any of them. The
   dashed curves, Δ columns and a grey 3D ghost (`cmpCorner`) show the baseline or another variant
